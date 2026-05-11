@@ -18,6 +18,9 @@ const vaccineSchema = new mongoose.Schema({
     dose: {
         type: String
     },
+    period: {
+        type: String
+    },
     status: {
         type: String,
         enum: ['scheduled', 'given', 'overdue', 'unknown'],

@@ -23,12 +23,29 @@ const childSchema = new mongoose.Schema({
     birthWeightKg: {
         type: Number
     },
+    birthHeight: {
+        type: Number
+    },
+    weightUnit: {
+        type: String,
+        enum: ['KG', 'LB'],
+        default: 'KG'
+    },
+    heightUnit: {
+        type: String,
+        enum: ['CM', 'IN'],
+        default: 'CM'
+    },
+    healthNotes: {
+        type: String,
+        trim: true
+    },
     photoUrl: {
         type: String
     },
     gender: {
         type: String,
-        enum: ['male', 'female', 'other']
+        enum: ['Boy', 'Girl', 'Other']
     },
     scheduleRegion: {
         type: String,

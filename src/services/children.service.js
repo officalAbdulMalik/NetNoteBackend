@@ -1,8 +1,7 @@
 const Child = require('../models/Child');
 const FamilyMember = require('../models/FamilyMember');
-const vaccineService = require('./vaccine.service');
 
-const createChild = async ({ createdBy, name, dateOfBirth, birthWeightKg, photoUrl, gender, scheduleRegion }) => {
+const createChild = async ({ createdBy, name, dateOfBirth, birthWeightKg, birthHeight, weightUnit, heightUnit, healthNotes, photoUrl, gender, scheduleRegion }) => {
     const dob = new Date(dateOfBirth);
 
     const child = await Child.create({
@@ -10,6 +9,10 @@ const createChild = async ({ createdBy, name, dateOfBirth, birthWeightKg, photoU
         name,
         dateOfBirth: dob,
         birthWeightKg,
+        birthHeight,
+        weightUnit,
+        heightUnit,
+        healthNotes,
         photoUrl,
         gender,
         scheduleRegion
@@ -22,9 +25,7 @@ const createChild = async ({ createdBy, name, dateOfBirth, birthWeightKg, photoU
         isActive: true
     });
 
-    const vaccineGroups = await vaccineService.seedSchedule(child._id, dob, scheduleRegion);
-
-    return { child, vaccineGroups };
+    return { child };
 };
 
 const getMyChildren = async (userId) => {
@@ -40,10 +41,10 @@ const getChildById = (childId) => {
 };
 
 const updateChild = (childId, data) => {
-    const { name, photoUrl, gender } = data;
+    const { name, photoUrl, gender, birthWeightKg, birthHeight, weightUnit, heightUnit, healthNotes } = data;
     return Child.findByIdAndUpdate(
         childId,
-        { name, photoUrl, gender, updatedAt: Date.now() },
+        { name, photoUrl, gender, birthWeightKg, birthHeight, weightUnit, heightUnit, healthNotes, updatedAt: Date.now() },
         { new: true }
     );
 };

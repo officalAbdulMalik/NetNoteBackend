@@ -2,7 +2,7 @@ const FamilyMember = require('../models/FamilyMember');
 
 const requireChildAccess = (roles = ['admin', 'contributor', 'viewer']) => {
     return async (req, res, next) => {
-        const childId = req.params.childId || req.body.childId;
+        const childId = req.params.childId || req.body.childId || req.query.childId;
 
         if (!childId) {
             return res.status(400).json({
@@ -11,6 +11,15 @@ const requireChildAccess = (roles = ['admin', 'contributor', 'viewer']) => {
                 code: 'CHILD_ID_REQUIRED'
             });
         }
+
+        // const mongoose = require('mongoose');
+        // if (!mongoose.Types.ObjectId.isValid(childId)) {
+        //     return res.status(400).json({
+        //         success: false,
+        //         error: 'Invalid childId format',
+        //         code: 'INVALID_ID_FORMAT'
+        //     });
+        // }
 
         try {
             const member = await FamilyMember.findOne({

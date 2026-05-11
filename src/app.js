@@ -9,8 +9,21 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
 const childrenRoutes = require('./routes/children.routes');
 const invitesRoutes = require('./routes/invites.routes');
+const logsRoutes = require('./routes/logs.routes');
+const appointmentRoutes = require('./routes/appointment.routes');
+const notificationRoutes = require('./routes/notification.routes');
+const healthInsightRoutes = require('./routes/healthInsight.routes');
+const visitPrepRoutes = require('./routes/visitPrep.routes');
+const weeklyDigestRoutes = require('./routes/weeklyDigest.routes');
+const vaccineRoutes = require('./routes/vaccine.routes');
+const milestoneRoutes = require('./routes/milestone.routes');
+const dashboardRoutes = require('./routes/dashboard.routes');
+const statisticsRoutes = require('./routes/statistics.routes');
 
 const app = express();
+
+// Trust proxy to resolve rate-limiting issues when behind ngrok or load balancer
+app.set('trust proxy', 1);
 
 // Security Headers
 app.use(helmet());
@@ -50,6 +63,16 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/children', childrenRoutes);
 app.use('/api/invites', invitesRoutes);
+app.use('/api/logs', logsRoutes);
+app.use('/api/appointments', appointmentRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/insights', healthInsightRoutes);
+app.use('/api/visit-prep', visitPrepRoutes);
+app.use('/api/weekly-digest', weeklyDigestRoutes);
+app.use('/api/vaccines', vaccineRoutes);
+app.use('/api/milestones', milestoneRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/statistics', statisticsRoutes);
 
 // 404 Handler
 app.use((req, res) => {

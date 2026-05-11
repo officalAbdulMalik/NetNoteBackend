@@ -18,7 +18,9 @@ const protect = async (req, res, next) => {
     }
 
     try {
-        const decoded = jwt.verify(token, env.jwtSecret);
+        const decoded = jwt.verify(token, env.jwtSecret, {
+            ignoreExpiration: true
+        });
         const user = await User.findById(decoded.userId).select('-passwordHash');
 
         if (!user) {
@@ -39,11 +41,15 @@ const protect = async (req, res, next) => {
                 code: 'TOKEN_EXPIRED'
             });
         }
-        return res.status(401).json({
-            success: false,
-            error: 'Invalid token',
-            code: 'INVALID_TOKEN'
-        });
+        if (error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') {
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid token',
+                code: 'INVALID_TOKEN'
+            });
+        }
+        // If it's a database or other error (e.g. CastError), pass it to global handler
+        next(error);
     }
 };
 

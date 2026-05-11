@@ -3,22 +3,37 @@ const vaccineService = require('../services/vaccine.service');
 
 const createChild = async (req, res, next) => {
     try {
-        const { name, dateOfBirth, birthWeightKg, photoUrl, gender, scheduleRegion } = req.body;
+        const {
+            name,
+            dateOfBirth,
+            birthWeightKg,
+            birthHeight,
+            weightUnit,
+            heightUnit,
+            healthNotes,
+            photoUrl,
+            gender,
+            scheduleRegion
+        } = req.body;
 
-        if (!name || !dateOfBirth || !gender || !scheduleRegion || !birthWeightKg) {
+        if (!name || !dateOfBirth || !gender || !scheduleRegion) {
             return res.status(400).json({
                 success: false,
                 error: 'Enter all the required fields',
-                fields: ['name', 'dateOfBirth', 'gender', 'scheduleRegion', 'birthWeightKg'],
+                fields: ['name', 'dateOfBirth', 'gender', 'scheduleRegion'],
                 code: 'MISSING_FIELDS'
             });
         }
 
-        const { child, vaccineGroups } = await childrenService.createChild({
+        const { child } = await childrenService.createChild({
             createdBy: req.user._id,
             name,
             dateOfBirth,
             birthWeightKg,
+            birthHeight,
+            weightUnit,
+            heightUnit,
+            healthNotes,
             photoUrl,
             gender,
             scheduleRegion
@@ -26,8 +41,7 @@ const createChild = async (req, res, next) => {
 
         res.status(201).json({
             success: true,
-            child,
-            vaccineGroups
+            child
         });
     } catch (error) {
         next(error);

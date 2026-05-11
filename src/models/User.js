@@ -29,6 +29,14 @@ const userSchema = new mongoose.Schema({
     phone: {
         type: String
     },
+    language: {
+        type: String,
+        default: 'English'
+    },
+    isPremium: {
+        type: Boolean,
+        default: false
+    },
     isActive: {
         type: Boolean,
         default: true
