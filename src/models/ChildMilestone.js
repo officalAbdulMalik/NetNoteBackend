@@ -1,18 +1,13 @@
 const mongoose = require('mongoose');
-const { v4: uuidv4 } = require('uuid');
 
 const childMilestoneSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     childId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Child',
         required: true
     },
     milestoneId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Milestone',
         required: true
     },
@@ -31,8 +26,6 @@ const childMilestoneSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     }
-}, {
-    _id: false
 });
 
 childMilestoneSchema.index({ childId: 1, milestoneId: 1 }, { unique: true });

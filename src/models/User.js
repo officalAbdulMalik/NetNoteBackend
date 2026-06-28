@@ -1,12 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const { v4: uuidv4 } = require('uuid');
 
 const userSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     email: {
         type: String,
         required: true,
@@ -16,7 +11,24 @@ const userSchema = new mongoose.Schema({
     },
     passwordHash: {
         type: String,
-        required: true,
+        select: false
+    },
+    authProvider: {
+        type: String,
+        enum: ['email', 'google', 'apple'],
+        default: 'email'
+    },
+    providerId: {
+        type: String,
+        index: true,
+        sparse: true
+    },
+    passwordResetToken: {
+        type: String,
+        select: false
+    },
+    passwordResetExpires: {
+        type: Date,
         select: false
     },
     fullName: {
@@ -25,6 +37,10 @@ const userSchema = new mongoose.Schema({
     },
     avatarUrl: {
         type: String
+    },
+    activeChildId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Child'
     },
     phone: {
         type: String
@@ -41,6 +57,12 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    // Registered device tokens for push notifications (FCM). One user may have
+    // multiple devices; dead/unregistered tokens are pruned on send.
+    fcmTokens: {
+        type: [String],
+        default: []
+    },
     createdAt: {
         type: Date,
         default: Date.now
@@ -50,7 +72,6 @@ const userSchema = new mongoose.Schema({
         default: Date.now
     }
 }, {
-    _id: false,
     timestamps: false
 });
 

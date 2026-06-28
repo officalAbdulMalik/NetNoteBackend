@@ -1,4 +1,5 @@
 const Log = require('../models/Log');
+const notificationService = require('./notification.service');
 
 /**
  * Create a new log entry
@@ -10,7 +11,43 @@ const createLog = async (logData) => {
         ...logData,
         loggedAt: logData.loggedAt || Date.now()
     });
-    return await log.save();
+    const saved = await log.save();
+
+    // Notify the other caregivers that activity was logged for this child.
+    try {
+        await notificationService.notifyCaregivers({
+            childId: saved.childId,
+            actorUserId: logData.createdBy,
+            category: 'caregiverActivity',
+            settingPath: 'caregiverActivity.logEntry',
+            content: ({ actorName, childName }) => {
+                const label = saved.category
+                    ? saved.category.charAt(0).toUpperCase() + saved.category.slice(1)
+                    : 'Activity';
+                return {
+                title: `${label} logged for ${childName}`,
+                subtitle: `${actorName} added a new ${saved.category || 'activity'} entry.`,
+                actions: [
+                    {
+                        label: 'View logs',
+                        actionType: 'view_logs',
+                        payload: { childId: String(saved.childId) }
+                    }
+                ],
+                data: {
+                    type: 'log',
+                    childId: String(saved.childId),
+                    logId: String(saved._id),
+                    category: saved.category
+                }
+                };
+            }
+        });
+    } catch (err) {
+        console.error('Failed to notify caregivers of new log:', err?.message || err);
+    }
+
+    return saved;
 };
 
 /**

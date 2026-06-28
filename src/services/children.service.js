@@ -49,6 +49,14 @@ const updateChild = (childId, data) => {
     );
 };
 
+const updateChildPhoto = (childId, photoUrl) => {
+    return Child.findByIdAndUpdate(
+        childId,
+        { photoUrl, updatedAt: Date.now() },
+        { new: true }
+    );
+};
+
 const getFamilyMembers = async (childId) => {
     const members = await FamilyMember.find({ childId, isActive: true }).populate({
         path: 'userId',
@@ -89,6 +97,7 @@ module.exports = {
     getMyChildren,
     getChildById,
     updateChild,
+    updateChildPhoto,
     getFamilyMembers,
     updateMemberRole,
     removeMember

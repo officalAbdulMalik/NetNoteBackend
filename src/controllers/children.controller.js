@@ -25,6 +25,12 @@ const createChild = async (req, res, next) => {
             });
         }
 
+        // If a file was uploaded (multipart), store it as a base64 data URI.
+        // Otherwise fall back to a photoUrl string passed in the body.
+        const resolvedPhotoUrl = req.file
+            ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+            : photoUrl;
+
         const { child } = await childrenService.createChild({
             createdBy: req.user._id,
             name,
@@ -34,7 +40,7 @@ const createChild = async (req, res, next) => {
             weightUnit,
             heightUnit,
             healthNotes,
-            photoUrl,
+            photoUrl: resolvedPhotoUrl,
             gender,
             scheduleRegion
         });
@@ -87,6 +93,26 @@ const updateChild = async (req, res, next) => {
     }
 };
 
+const updateChildPhoto = async (req, res, next) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                error: 'No image file provided (field name: "photo")',
+                code: 'NO_FILE'
+            });
+        }
+        const dataUri = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+        const child = await childrenService.updateChildPhoto(req.params.childId, dataUri);
+        res.status(200).json({
+            success: true,
+            child
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const getFamilyMembers = async (req, res, next) => {
     try {
         const members = await childrenService.getFamilyMembers(req.params.childId);
@@ -118,6 +144,18 @@ const removeMember = async (req, res, next) => {
         res.status(200).json({
             success: true,
             message: 'Member removed'
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const leaveChild = async (req, res, next) => {
+    try {
+        await childrenService.removeMember(req.params.childId, req.user._id);
+        res.status(200).json({
+            success: true,
+            message: 'You have left this child\'s care team'
         });
     } catch (error) {
         next(error);
@@ -171,9 +209,11 @@ module.exports = {
     getMyChildren,
     getChildById,
     updateChild,
+    updateChildPhoto,
     getFamilyMembers,
     updateMemberRole,
     removeMember,
+    leaveChild,
     getVaccines,
     confirmVaccineHistory,
     updateVaccine

@@ -19,6 +19,8 @@ const vaccineRoutes = require('./routes/vaccine.routes');
 const milestoneRoutes = require('./routes/milestone.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const statisticsRoutes = require('./routes/statistics.routes');
+const profileRoutes = require('./routes/profile.routes');
+const aiHealthScreenRoutes = require('./routes/aiHealthScreen.routes');
 
 const app = express();
 
@@ -54,6 +56,24 @@ if (env.nodeEnv === 'development') {
 // Body Parser
 app.use(express.json({ limit: '10mb' }));
 
+if (env.nodeEnv === 'development') {
+    app.use((req, res, next) => {
+        const originalJson = res.json.bind(res);
+
+        res.json = (body) => {
+            console.log('[response] sending JSON', {
+                method: req.method,
+                url: req.originalUrl,
+                statusCode: res.statusCode
+            });
+            console.log(JSON.stringify(body, null, 2));
+            return originalJson(body);
+        };
+
+        next();
+    });
+}
+
 // Health Check
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', version: '1.0.0' });
@@ -73,6 +93,8 @@ app.use('/api/vaccines', vaccineRoutes);
 app.use('/api/milestones', milestoneRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/statistics', statisticsRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/ai-health-insights', aiHealthScreenRoutes);
 
 // 404 Handler
 app.use((req, res) => {

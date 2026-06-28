@@ -3,18 +3,25 @@ const { body } = require('express-validator');
 const childrenController = require('../controllers/children.controller');
 const { protect } = require('../middleware/auth');
 const { requireChildAccess, requireAdmin } = require('../middleware/childAccess');
+const { singleImage } = require('../middleware/upload');
 const validate = require('../middleware/validate');
 
 const router = express.Router();
 
 router.use(protect);
 
-router.post('/create', [
+// Accepts either application/json or multipart/form-data with an optional
+// "photo" image file. singleImage runs first so multer parses the text fields
+// into req.body before the validators read them.
+router.post('/create', singleImage('photo'), [
     body('name').notEmpty().trim().withMessage('Name is required'),
     body('dateOfBirth').isISO8601().withMessage('Please provide a valid date of birth'),
     body('gender'),
     body('scheduleRegion')
 ], childrenController.createChild);
+
+// Upload / replace a child's profile picture (multipart field: "photo").
+router.post('/:childId/photo', requireAdmin, singleImage('photo'), childrenController.updateChildPhoto);
 
 router.get('/get', childrenController.getMyChildren);
 
@@ -31,6 +38,9 @@ router.patch('/:childId/members/:userId', requireAdmin, [
 ], validate, childrenController.updateMemberRole);
 
 router.delete('/:childId/members/:userId', requireAdmin, childrenController.removeMember);
+
+// Self-removal: any active member can leave a child's care team
+router.delete('/:childId/leave', requireChildAccess(['admin', 'contributor', 'viewer']), childrenController.leaveChild);
 
 // Vaccines
 router.get('/:childId/vaccines', requireChildAccess(['admin', 'contributor', 'viewer']), childrenController.getVaccines);

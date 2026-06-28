@@ -1,5 +1,6 @@
 const Milestone = require('../models/Milestone');
 const ChildMilestone = require('../models/ChildMilestone');
+const notificationService = require('./notification.service');
 
 const getAllMilestones = async () => {
     return await Milestone.find().sort({ minAgeMonths: 1 });
@@ -16,9 +17,9 @@ const getChildMilestones = async (childId) => {
     return await ChildMilestone.find({ childId }).populate('milestoneId');
 };
 
-const updateChildMilestone = async (childId, milestoneId, data) => {
+const updateChildMilestone = async (childId, milestoneId, data, actorUserId) => {
     const { status, notes, completedAt } = data;
-    return await ChildMilestone.findOneAndUpdate(
+    const updated = await ChildMilestone.findOneAndUpdate(
         { childId, milestoneId },
         {
             status,
@@ -28,6 +29,40 @@ const updateChildMilestone = async (childId, milestoneId, data) => {
         },
         { new: true, upsert: true }
     );
+
+    // Celebrate completed milestones with the other caregivers.
+    if (status === 'completed') {
+        try {
+            const milestone = await Milestone.findById(milestoneId).select('title');
+            await notificationService.notifyCaregivers({
+                childId,
+                actorUserId,
+                category: 'milestone',
+                content: ({ actorName, childName }) => ({
+                    title: `🎉 ${childName} reached a milestone!`,
+                    subtitle: milestone?.title
+                        ? `${actorName} marked "${milestone.title}" complete.`
+                        : `${actorName} marked a milestone complete.`,
+                    actions: [
+                        {
+                            label: 'View milestones',
+                            actionType: 'view_milestones',
+                            payload: { childId: String(childId) }
+                        }
+                    ],
+                    data: {
+                        type: 'milestone',
+                        childId: String(childId),
+                        milestoneId: String(milestoneId)
+                    }
+                })
+            });
+        } catch (err) {
+            console.error('Failed to notify caregivers of milestone completion:', err?.message || err);
+        }
+    }
+
+    return updated;
 };
 
 const getMilestoneProgress = async (childId, months) => {
@@ -46,7 +81,7 @@ const getMilestoneProgress = async (childId, months) => {
         total,
         completed,
         percentage,
-        nextMilestone: relevantMilestones.find(m => !completedMilestones.some(c => c.milestoneId === m._id))
+        nextMilestone: relevantMilestones.find(m => !completedMilestones.some(c => String(c.milestoneId) === String(m._id)))
     };
 };
 

@@ -1,13 +1,8 @@
 const mongoose = require('mongoose');
-const { v4: uuidv4 } = require('uuid');
 
 const vaccineSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     childId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Child',
         required: true
     },
@@ -45,8 +40,6 @@ const vaccineSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     }
-}, {
-    _id: false
 });
 
 vaccineSchema.index({ childId: 1, status: 1 });

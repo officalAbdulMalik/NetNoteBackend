@@ -4,3 +4,7 @@ node_modules
 .vercel
 *.log
 .DS_Store
+
+# Firebase service account (never commit private keys)
+*firebase-adminsdk*.json
+serviceAccountKey.json

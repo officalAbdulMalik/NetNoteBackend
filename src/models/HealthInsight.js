@@ -1,13 +1,8 @@
 const mongoose = require('mongoose');
-const { v4: uuidv4 } = require('uuid');
 
 const healthInsightSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     childId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Child',
         required: true
     },
@@ -57,7 +52,6 @@ const healthInsightSchema = new mongoose.Schema({
         default: Date.now
     }
 }, {
-    _id: false,
     timestamps: true
 });
 

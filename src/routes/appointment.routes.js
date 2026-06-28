@@ -45,4 +45,8 @@ router.put(
 
 router.delete('/:id', appointmentController.deleteAppointment);
 
+// Start / end visit mode
+router.post('/:id/start-visit', appointmentController.startVisit);
+router.post('/:id/end-visit', appointmentController.endVisit);
+
 module.exports = router;

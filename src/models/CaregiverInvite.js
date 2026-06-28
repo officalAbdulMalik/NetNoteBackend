@@ -1,19 +1,14 @@
 const mongoose = require('mongoose');
 const crypto = require('crypto');
-const { v4: uuidv4 } = require('uuid');
 
 const caregiverInviteSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     childId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Child',
         required: true
     },
     invitedBy: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true
     },
@@ -34,7 +29,7 @@ const caregiverInviteSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['pending', 'accepted', 'expired', 'cancelled'],
+        enum: ['pending', 'accepted', 'rejected', 'expired', 'cancelled'],
         default: 'pending'
     },
     expiresAt: {
@@ -44,12 +39,17 @@ const caregiverInviteSchema = new mongoose.Schema({
     acceptedAt: {
         type: Date
     },
+    rejectedAt: {
+        type: Date
+    },
+    updatedAt: {
+        type: Date,
+        default: Date.now
+    },
     createdAt: {
         type: Date,
         default: Date.now
     }
-}, {
-    _id: false
 });
 
 caregiverInviteSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

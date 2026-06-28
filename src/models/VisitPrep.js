@@ -1,19 +1,14 @@
 const mongoose = require('mongoose');
-const { v4: uuidv4 } = require('uuid');
 
 const visitPrepSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     appointmentId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Appointment',
         required: true,
         unique: true
     },
     childId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Child',
         required: true
     },
@@ -37,7 +32,6 @@ const visitPrepSchema = new mongoose.Schema({
         default: Date.now
     }
 }, {
-    _id: false,
     timestamps: false
 });
 

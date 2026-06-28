@@ -22,7 +22,7 @@ const getChildMilestones = async (req, res, next) => {
 const updateMilestone = async (req, res, next) => {
     try {
         const { childId, milestoneId } = req.params;
-        const milestone = await milestoneService.updateChildMilestone(childId, milestoneId, req.body);
+        const milestone = await milestoneService.updateChildMilestone(childId, milestoneId, req.body, req.user._id);
         res.status(200).json({ success: true, data: milestone });
     } catch (error) {
         next(error);

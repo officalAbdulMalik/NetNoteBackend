@@ -2,7 +2,9 @@ const authService = require('../services/auth.service');
 
 const signup = async (req, res, next) => {
     try {
-        if (!req.body.name || !req.body.email || !req.body.password) {
+        // Accept either `fullName` (canonical) or legacy `name` from the client.
+        const fullName = req.body.fullName || req.body.name;
+        if (!fullName || !req.body.email || !req.body.password) {
             res.status(400).json({
                 success: false,
                 error: 'All fields are required',
@@ -11,11 +13,15 @@ const signup = async (req, res, next) => {
             return;
         }
 
-        const { user, token } = await authService.signUpWithEmail(req.body);
+        const { user, token, onboarding, hasChildren, autoJoinedChildren } =
+            await authService.signUpWithEmail({ ...req.body, fullName });
         res.status(201).json({
             success: true,
             user,
-            token
+            token,
+            onboarding,
+            hasChildren,
+            autoJoinedChildren
         });
     } catch (error) {
         next(error);
@@ -35,11 +41,12 @@ const signin = async (req, res, next) => {
             });
             return;
         }
-        const { user, token, hasChildren } = await authService.signInWithEmail(req.body);
+        const { user, token, onboarding, hasChildren } = await authService.signInWithEmail(req.body);
         res.status(200).json({
             success: true,
             user,
             token,
+            onboarding,
             hasChildren
         });
     } catch (error) {
@@ -85,11 +92,128 @@ const getOnboardingStatus = async (req, res, next) => {
     }
 };
 
+const getStats = async (req, res, next) => {
+    try {
+        const stats = await authService.getProfileStats(req.user._id);
+        res.status(200).json({ success: true, data: stats });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const changeEmail = async (req, res, next) => {
+    try {
+        const { email, currentPassword } = req.body;
+        const user = await authService.changeEmail(req.user._id, email, currentPassword);
+        res.status(200).json({ success: true, data: { user } });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const changePassword = async (req, res, next) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+        const user = await authService.changePassword(req.user._id, currentPassword, newPassword);
+        res.status(200).json({
+            success: true,
+            message: 'Password updated successfully',
+            data: { user }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const exportData = async (req, res, next) => {
+    try {
+        const data = await authService.exportData(req.user._id);
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Disposition', 'attachment; filename="nestnote-data-export.json"');
+        res.status(200).json({ success: true, data });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const deleteAccount = async (req, res, next) => {
+    try {
+        await authService.deleteAccount(req.user._id);
+        res.status(200).json({ success: true, message: 'Account deleted' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const forgotPassword = async (req, res, next) => {
+    try {
+        await authService.requestPasswordReset(req.body.email);
+        res.status(200).json({
+            success: true,
+            message: 'If an account exists for that email, a reset link has been sent'
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const resetPassword = async (req, res, next) => {
+    try {
+        const { token, password } = req.body;
+        const result = await authService.resetPassword(token, password);
+        res.status(200).json({ success: true, ...result });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const socialLogin = async (req, res, next) => {
+    try {
+        const { provider, idToken, fullName, name, phone, avatarUrl, photo } = req.body;
+        const result = await authService.socialSignIn({
+            provider,
+            idToken,
+            fullName: fullName || name,
+            phone,
+            avatarUrl: avatarUrl || photo
+        });
+        res.status(200).json({ success: true, ...result });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const uploadAvatar = async (req, res, next) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                error: 'No image file provided (field name: "avatar")',
+                code: 'NO_FILE'
+            });
+        }
+        const dataUri = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+        const user = await authService.updateAvatar(req.user._id, dataUri);
+        res.status(200).json({ success: true, data: { user } });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     signup,
     signin,
     signout,
     getMe,
     updateMe,
-    getOnboardingStatus
+    getOnboardingStatus,
+    getStats,
+    changeEmail,
+    changePassword,
+    exportData,
+    deleteAccount,
+    forgotPassword,
+    resetPassword,
+    socialLogin,
+    uploadAvatar
 };

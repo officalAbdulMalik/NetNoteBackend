@@ -1,18 +1,13 @@
 const mongoose = require('mongoose');
-const { v4: uuidv4 } = require('uuid');
 
 const notificationSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: uuidv4
-    },
     userId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true
     },
     childId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Child'
     },
     category: {
@@ -43,7 +38,6 @@ const notificationSchema = new mongoose.Schema({
         default: Date.now
     }
 }, {
-    _id: false,
     timestamps: false
 });
 

@@ -104,10 +104,38 @@ const deleteAppointment = async (req, res, next) => {
     }
 };
 
+const startVisit = async (req, res, next) => {
+    try {
+        const appointment = await appointmentService.startVisit(req.params.id);
+        if (!appointment) {
+            return res.status(404).json({ success: false, error: 'Appointment not found', code: 'NOT_FOUND' });
+        }
+        res.status(200).json({ success: true, data: appointment });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const endVisit = async (req, res, next) => {
+    try {
+        const appointment = await appointmentService.endVisit(req.params.id, {
+            markCompleted: req.body.markCompleted
+        });
+        if (!appointment) {
+            return res.status(404).json({ success: false, error: 'Appointment not found', code: 'NOT_FOUND' });
+        }
+        res.status(200).json({ success: true, data: appointment });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     createAppointment,
     getAppointments,
     getAppointmentById,
     updateAppointment,
-    deleteAppointment
+    deleteAppointment,
+    startVisit,
+    endVisit
 };

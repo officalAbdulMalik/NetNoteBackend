@@ -20,9 +20,9 @@ router.post(
     requireChildAccess(['admin', 'contributor']),
     [
         body('childId').notEmpty().withMessage('childId is required'),
-        body('category').isIn([
+        body('category').customSanitizer(v => v?.toLowerCase()).isIn([
             'feeding', 'sleep', 'diaper', 'meds', 'symptom',
-            'milestone', 'growth', 'hygiene', 'bottle', 'pump', 'walk', 'playTime',
+            'milestone', 'growth', 'hygiene', 'bottle', 'pump', 'walk', 'playtime',
         ]).withMessage('Invalid category'),
         body('details').isObject().withMessage('details must be an object'),
         body('loggedAt').optional().isISO8601().withMessage('Invalid date format')
@@ -41,9 +41,9 @@ router.get(
     requireChildAccess(['admin', 'contributor', 'viewer']),
     [
         query('childId').notEmpty().withMessage('childId is required'),
-        query('category').optional().isIn([
+        query('category').optional().customSanitizer(v => v?.toLowerCase()).isIn([
             'feeding', 'sleep', 'diaper', 'meds', 'symptom',
-            'milestone', 'growth', 'hygiene', 'bottle', 'pump'
+            'milestone', 'growth', 'hygiene', 'bottle', 'pump', 'walk', 'playtime',
         ]).withMessage('Invalid category')
     ],
     validate,
