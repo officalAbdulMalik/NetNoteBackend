@@ -1,4 +1,5 @@
 const authService = require('../services/auth.service');
+const { saveImage, deleteImageIfLocal, toAbsoluteUrl } = require('../utils/fileStorage');
 
 const signup = async (req, res, next) => {
     try {
@@ -193,8 +194,14 @@ const uploadAvatar = async (req, res, next) => {
                 code: 'NO_FILE'
             });
         }
-        const dataUri = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
-        const user = await authService.updateAvatar(req.user._id, dataUri);
+        const oldAvatarUrl = req.user.avatarUrl;
+        const newAvatarUrl = toAbsoluteUrl(req, saveImage(req.file.buffer, req.file.mimetype, 'avatars'));
+        const user = await authService.updateAvatar(req.user._id, newAvatarUrl);
+
+        if (oldAvatarUrl) {
+            deleteImageIfLocal(oldAvatarUrl);
+        }
+
         res.status(200).json({ success: true, data: { user } });
     } catch (error) {
         next(error);

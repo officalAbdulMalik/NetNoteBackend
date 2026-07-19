@@ -36,6 +36,10 @@ app.use(helmet());
 // directly from /public by the platform.
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+// Uploaded images (avatars, child photos) — persisted on the VPS's local
+// disk. See src/utils/fileStorage.js.
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+
 // CORS Configuration
 app.use(cors({
     origin: [env.webUrl, 'capacitor://localhost'],

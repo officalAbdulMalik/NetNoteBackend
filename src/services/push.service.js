@@ -7,6 +7,9 @@
 const { getMessaging } = require('../config/firebase');
 const User = require('../models/User');
 
+/** Whether Firebase Admin credentials were found and initialized successfully. */
+const isConfigured = () => Boolean(getMessaging());
+
 // FCM data payload values must all be strings.
 const stringifyData = (data = {}) =>
     Object.entries(data).reduce((acc, [key, value]) => {
@@ -106,5 +109,6 @@ module.exports = {
     sendToTokens,
     sendToUser,
     registerToken,
-    unregisterToken
+    unregisterToken,
+    isConfigured
 };

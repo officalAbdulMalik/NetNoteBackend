@@ -1,5 +1,6 @@
 const childrenService = require('../services/children.service');
 const vaccineService = require('../services/vaccine.service');
+const { saveImage, deleteImageIfLocal, toAbsoluteUrl } = require('../utils/fileStorage');
 
 const createChild = async (req, res, next) => {
     try {
@@ -25,10 +26,10 @@ const createChild = async (req, res, next) => {
             });
         }
 
-        // If a file was uploaded (multipart), store it as a base64 data URI.
-        // Otherwise fall back to a photoUrl string passed in the body.
+        // If a file was uploaded (multipart), save it to disk and store its
+        // URL. Otherwise fall back to a photoUrl string passed in the body.
         const resolvedPhotoUrl = req.file
-            ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+            ? toAbsoluteUrl(req, saveImage(req.file.buffer, req.file.mimetype, 'children'))
             : photoUrl;
 
         const { child } = await childrenService.createChild({
@@ -102,8 +103,15 @@ const updateChildPhoto = async (req, res, next) => {
                 code: 'NO_FILE'
             });
         }
-        const dataUri = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
-        const child = await childrenService.updateChildPhoto(req.params.childId, dataUri);
+
+        const existingChild = await childrenService.getChildById(req.params.childId);
+        const newPhotoUrl = toAbsoluteUrl(req, saveImage(req.file.buffer, req.file.mimetype, 'children'));
+        const child = await childrenService.updateChildPhoto(req.params.childId, newPhotoUrl);
+
+        if (existingChild?.photoUrl) {
+            deleteImageIfLocal(existingChild.photoUrl);
+        }
+
         res.status(200).json({
             success: true,
             child

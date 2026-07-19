@@ -337,4 +337,14 @@ GOOGLE_APPLICATION_CREDENTIALS    # path to the service-account JSON file
 ```
 
 If none are set, push is silently disabled (the APIs still respond `success: true`
-with `sent: 0`) so the rest of the app keeps working.
+with `sent: 0`) so the rest of the app keeps working. `GET /api/notifications/check`
+now includes a `firebaseConfigured: false` flag and an explicit hint in this case,
+so you can tell "not configured on the server" apart from "no device token
+registered" without checking server logs.
+
+On the VPS deployment, the service-account JSON file is intentionally excluded
+from git and from the deploy sync (`.github/workflows/deploy.yml`), so it never
+reaches the server automatically. Set `FIREBASE_SERVICE_ACCOUNT_BASE64` directly
+in the VPS's `/root/opt/netnote/NetNoteBackend/.env` (base64 of the service
+account JSON, one line) and reload PM2 — that file persists across deploys
+since `deploy.yml` excludes `.env` from the sync.

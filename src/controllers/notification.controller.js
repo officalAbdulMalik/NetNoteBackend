@@ -109,6 +109,22 @@ const unregisterDeviceToken = async (req, res, next) => {
 // GET /api/notifications/check?token=XXX  -> sends to that one device token directly
 const checkPush = async (req, res, next) => {
     try {
+        if (!pushService.isConfigured()) {
+            return res.status(200).json({
+                success: true,
+                data: {
+                    target: null,
+                    sent: 0,
+                    failed: 0,
+                    firebaseConfigured: false,
+                    hint: 'Firebase Admin is not configured on this server (no FIREBASE_SERVICE_ACCOUNT / '
+                        + 'FIREBASE_SERVICE_ACCOUNT_BASE64 / GOOGLE_APPLICATION_CREDENTIALS found), so all '
+                        + 'push sends are silently no-ops. This is almost always why push works locally '
+                        + '(picked up from a local service-account JSON file) but not in production.'
+                }
+            });
+        }
+
         const { token } = req.query;
         const payload = {
             title: '🔔 Test notification',
@@ -132,6 +148,7 @@ const checkPush = async (req, res, next) => {
                 target,
                 sent: result.successCount,
                 failed: result.failureCount,
+                firebaseConfigured: true,
                 ...(result.invalidTokens?.length ? { prunedInvalidTokens: result.invalidTokens.length } : {}),
                 hint: result.successCount === 0
                     ? 'No push delivered. Register a device token via POST /api/notifications/device-token, or pass ?token=<fcmToken>.'

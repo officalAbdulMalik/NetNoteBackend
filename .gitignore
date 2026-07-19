@@ -8,3 +8,7 @@ node_modules
 # Firebase service account (never commit private keys)
 *firebase-adminsdk*.json
 serviceAccountKey.json
+
+# User-uploaded images (avatars, child photos) — persisted on the VPS disk,
+# not committed to the repo
+/uploads

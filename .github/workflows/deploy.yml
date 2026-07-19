@@ -45,6 +45,7 @@ jobs:
             --exclude='.env' \
             --exclude='.env.example' \
             --exclude='.vercel/' \
+            --exclude='uploads/' \
             --exclude='vercel.json' \
             --exclude='api/' \
             --exclude='web/' \
@@ -57,12 +58,15 @@ jobs:
 
       - name: Install production dependencies & reload PM2
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           port: 22
           command_timeout: 8m
+          envs: FIREBASE_SERVICE_ACCOUNT_BASE64
           script: |
             set -e
             echo "=== Deployment started at $(date) ==="
@@ -70,8 +74,22 @@ jobs:
             APP_DIR="/root/opt/netnote/NetNoteBackend"
             PM2="/root/.nvm/versions/node/v24.14.1/bin/pm2"
             NPM="/root/.nvm/versions/node/v24.14.1/bin/npm"
+            ENV_FILE="$APP_DIR/.env"
 
             cd "$APP_DIR"
+
+            echo "--- Syncing Firebase credentials ---"
+            touch "$ENV_FILE"
+            if [ -n "$FIREBASE_SERVICE_ACCOUNT_BASE64" ]; then
+              if grep -q '^FIREBASE_SERVICE_ACCOUNT_BASE64=' "$ENV_FILE"; then
+                sed -i "s|^FIREBASE_SERVICE_ACCOUNT_BASE64=.*|FIREBASE_SERVICE_ACCOUNT_BASE64=${FIREBASE_SERVICE_ACCOUNT_BASE64}|" "$ENV_FILE"
+              else
+                echo "FIREBASE_SERVICE_ACCOUNT_BASE64=${FIREBASE_SERVICE_ACCOUNT_BASE64}" >> "$ENV_FILE"
+              fi
+              echo "Firebase credentials present in .env"
+            else
+              echo "No FIREBASE_SERVICE_ACCOUNT_BASE64 secret set in GitHub — skipping (push notifications will stay disabled)"
+            fi
 
             echo "--- Installing dependencies ---"
             $NPM ci --omit=dev

@@ -36,35 +36,33 @@ Standard response envelope:
 
 ## How photos are stored
 
-The uploaded image is converted to a **base64 data URI** and saved on the child
-document's `photoUrl` field (a string). This is the same approach used for user
-avatars and works on serverless/ephemeral filesystems (e.g. Vercel) because
-nothing is written to disk.
+The uploaded image is saved as a file on the server's disk (under `uploads/children/`)
+and the child document's `photoUrl` field stores the **URL to that file**, not
+the image bytes. This requires a persistent filesystem, which the VPS deployment
+provides (this no longer works on Vercel's ephemeral filesystem — see note below).
 
-`photoUrl` therefore looks like:
+`photoUrl` therefore looks like a normal URL:
 
 ```text
-data:image/jpeg;base64,/9j/4AAQSkZJRg...
+https://api.feedwink.com/uploads/children/1b6e2f0a-....jpg
 ```
 
-In Flutter you can render it directly:
+In Flutter you can render it directly with `NetworkImage` — no base64 decoding needed:
 
 ```dart
-import 'dart:convert';
 import 'package:flutter/material.dart';
 
 Widget childAvatar(String? photoUrl) {
   if (photoUrl == null || photoUrl.isEmpty) {
     return const CircleAvatar(child: Icon(Icons.child_care));
   }
-  if (photoUrl.startsWith('data:image')) {
-    final base64Str = photoUrl.split(',').last;
-    return CircleAvatar(backgroundImage: MemoryImage(base64Decode(base64Str)));
-  }
-  // Otherwise it's a normal URL
   return CircleAvatar(backgroundImage: NetworkImage(photoUrl));
 }
 ```
+
+> Existing records created before this change may still contain a
+> `data:image/...;base64,...` string. Keep a fallback for that shape if your
+> app has older cached data, but new uploads always return a plain URL.
 
 ### Limits
 
@@ -137,7 +135,7 @@ Content-Type: application/json
     "dateOfBirth": "2025-01-15T00:00:00.000Z",
     "gender": "Girl",
     "scheduleRegion": "who",
-    "photoUrl": "data:image/jpeg;base64,/9j/4AAQ...",
+    "photoUrl": "https://api.feedwink.com/uploads/children/1b6e2f0a-....jpg",
     "createdBy": "user-id"
   }
 }
@@ -184,7 +182,7 @@ photo=<binary image file, field name "photo">
   "child": {
     "_id": "child-id",
     "name": "Sofia",
-    "photoUrl": "data:image/png;base64,iVBORw0KGgo..."
+    "photoUrl": "https://api.feedwink.com/uploads/children/9f3c1d22-....png"
   }
 }
 ```
@@ -330,9 +328,9 @@ if (picked != null) {
 ## 5. Notes
 
 - The `photo` multipart field name **must** be exactly `photo`.
-- `photoUrl` in the response may be a `data:image/...;base64,...` string (uploaded
-  file) or a normal `https://...` URL (if you passed one). Handle both when
-  rendering (see snippet in "How photos are stored").
-- Storage is base64-in-DB for simplicity and serverless compatibility. If you
-  later move to object storage (S3 / Firebase Storage / Cloudinary), only the
-  backend changes — the API contract and `photoUrl` field stay the same.
+- `photoUrl` in the response is always a plain `https://...` URL — either one
+  the backend generated from an uploaded file, or one you passed directly in
+  `photoUrl`. No base64 decoding needed on the client.
+- Storage is local disk on the VPS. If this later moves to object storage
+  (S3 / Firebase Storage / Cloudinary), only the backend changes — the API
+  contract and `photoUrl` field stay the same (still a plain URL).
