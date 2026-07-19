@@ -1,0 +1,119 @@
+name: Deploy NestNote Backend
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy to VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sync source to VPS
+        run: |
+          rsync -avz --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='.env' \
+            --exclude='.env.example' \
+            --exclude='.vercel/' \
+            --exclude='vercel.json' \
+            --exclude='api/' \
+            --exclude='web/' \
+            --exclude='.agents/' \
+            --exclude='docs/' \
+            --exclude='*firebase-adminsdk*.json' \
+            --exclude='.DS_Store' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            ./ root@${{ secrets.VPS_HOST }}:/root/opt/netnote/NetNoteBackend/
+
+      - name: Install production dependencies & reload PM2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          port: 22
+          command_timeout: 8m
+          script: |
+            set -e
+            echo "=== Deployment started at $(date) ==="
+
+            APP_DIR="/root/opt/netnote/NetNoteBackend"
+            PM2="/root/.nvm/versions/node/v24.14.1/bin/pm2"
+            NPM="/root/.nvm/versions/node/v24.14.1/bin/npm"
+
+            cd "$APP_DIR"
+
+            echo "--- Installing dependencies ---"
+            $NPM ci --omit=dev
+
+            echo "--- Reloading PM2 ---"
+            if $PM2 describe netnote-backend > /dev/null 2>&1; then
+              $PM2 reload ecosystem.config.cjs --update-env
+            else
+              $PM2 start ecosystem.config.cjs
+            fi
+            $PM2 save
+
+            echo "=== Deployment finished at $(date) ==="
+
+      - name: Health check
+        run: |
+          echo "Waiting for app startup..."
+          sleep 8
+
+          echo "Running health check..."
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            --retry 5 --retry-delay 3 --retry-connrefused \
+            https://api.feedwink.com/health)
+
+          echo "HTTP status: $HTTP_STATUS"
+
+          if [ "$HTTP_STATUS" = "200" ]; then
+            echo "✓ Health check PASSED — https://api.feedwink.com/health"
+          else
+            echo "✗ Health check FAILED (HTTP $HTTP_STATUS)"
+            exit 1
+          fi
+
+      - name: Show logs on failure
+        if: failure()
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            PM2="/root/.nvm/versions/node/v24.14.1/bin/pm2"
+            echo "=== Last 50 log lines ==="
+            $PM2 logs netnote-backend --lines 50 --nostream 2>/dev/null || true
