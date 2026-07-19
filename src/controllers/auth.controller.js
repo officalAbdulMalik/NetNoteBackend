@@ -138,7 +138,8 @@ const exportData = async (req, res, next) => {
 
 const deleteAccount = async (req, res, next) => {
     try {
-        await authService.deleteAccount(req.user._id);
+        const { reason, details } = req.body || {};
+        await authService.deleteAccount(req.user._id, { reason, details });
         res.status(200).json({ success: true, message: 'Account deleted' });
     } catch (error) {
         next(error);

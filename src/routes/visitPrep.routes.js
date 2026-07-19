@@ -17,6 +17,11 @@ router.get(
     visitPrepController.getVisitPrep
 );
 
+router.get(
+    '/:appointmentId',
+    visitPrepController.getVisitPrepDetail
+);
+
 router.put(
     '/:appointmentId',
     validate,

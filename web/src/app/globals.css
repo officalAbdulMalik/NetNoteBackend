@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* Class-based dark mode (toggled on <html class="dark">) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Semantic theme tokens. Swap values in .dark, mapped into Tailwind below.
+   Palette sampled from the FeedWink logo (coral heart + cream footprint).
+--------------------------------------------------------------------------- */
+:root {
+  --background: #fff8f6;
+  --surface: #ffffff;
+  --surface-muted: #fff2f2;
+  --surface-inverse: #2c2126;
+  --foreground: #2c2126;
+  --muted: #8a747c;
+  --border: #f4dfe1;
+  --border-strong: #ecc9cd;
+  --primary: #ef6277;
+  --primary-hover: #e2455f;
+  --primary-foreground: #ffffff;
+  --ring: rgba(239, 98, 119, 0.4);
+
+  --grad-hero: radial-gradient(120% 120% at 50% -10%, #ffe3e8 0%, #fff8f6 55%, #fff8f6 100%);
+}
+
+.dark {
+  --background: #17070c;
+  --surface: #221016;
+  --surface-muted: #2a141b;
+  --surface-inverse: #fdf6ef;
+  --foreground: #f6e7ea;
+  --muted: #c49aa4;
+  --border: #3a1f28;
+  --border-strong: #522a35;
+  --primary: #f7a1ae;
+  --primary-hover: #fcc5cd;
+  --primary-foreground: #2c2126;
+  --ring: rgba(247, 161, 174, 0.35);
+
+  --grad-hero: radial-gradient(120% 120% at 50% -10%, #3a141d 0%, #1c0a0f 55%, #17070c 100%);
+}
+
+@theme inline {
+  /* Semantic colors (respond to .dark via the vars above) */
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+
+  /* Static brand scale */
+  --color-cream: #fdf6ef;
+  --color-coral-50: #fff1f3;
+  --color-coral-100: #ffe1e6;
+  --color-coral-200: #fcc5cd;
+  --color-coral-300: #f7a1ae;
+  --color-coral-400: #f37f90;
+  --color-coral-500: #ef6277;
+  --color-coral-600: #e2455f;
+  --color-coral-700: #c23350;
+
+  /* Fonts (Geist from next/font, set in layout) */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Radii */
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.625rem;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Animation */
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-coral-200);
+    color: var(--color-coral-700);
+  }
+}
+
+/* Custom utilities */
+@utility bg-hero {
+  background: var(--grad-hero);
+}
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-coral-400) 0%, var(--color-coral-600) 100%);
+}
+@utility text-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-coral-400) 0%, var(--color-coral-600) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Scroll-reveal (progressive; JS adds .is-visible) */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s var(--ease-standard), transform 0.6s var(--ease-standard);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

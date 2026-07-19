@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Delete your account · FeedWink</title>
+  <meta name="description" content="Permanently delete your FeedWink account and all associated data. This action cannot be undone." />
+  <meta name="theme-color" content="#ef6277" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/logo.jpeg" />
+  <link rel="stylesheet" href="/styles.css" />
+
+  <style>
+    /* Page-specific styles: token-driven, CSP-safe (no external requests). */
+    .da-main { min-height: calc(100vh - 220px); display: flex; align-items: flex-start; justify-content: center; padding: var(--space-16) var(--space-4); background: var(--grad-hero); }
+    .da-card { width: 100%; max-width: 560px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: 0 20px 60px -30px rgba(44,33,38,0.35); padding: var(--space-10); }
+    .da-badge { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 0.8rem; font-weight: 600; color: var(--color-primary); background: var(--color-surface-muted); border: 1px solid var(--color-border-strong); padding: 6px 12px; border-radius: var(--radius-full); }
+    .da-title { margin: var(--space-5) 0 var(--space-3); font-size: var(--text-h2); line-height: 1.15; font-weight: 800; color: var(--color-foreground); }
+    .da-lead { color: var(--color-muted-foreground); line-height: 1.55; }
+
+    .da-field { margin-top: var(--space-5); }
+    .da-label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: var(--space-2); color: var(--color-foreground); }
+    .da-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 12px 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-foreground); transition: border-color .15s, box-shadow .15s; }
+    .da-input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 4px var(--color-ring); }
+    .da-input::placeholder { color: var(--color-muted-foreground); opacity: .7; }
+
+    .da-warn { margin-top: var(--space-6); background: var(--color-surface-muted); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: var(--space-5); }
+    .da-warn h3 { margin: 0 0 var(--space-3); font-size: 0.95rem; font-weight: 700; color: var(--color-foreground); }
+    .da-warn ul { margin: 0; padding-left: 1.15rem; color: var(--color-muted-foreground); line-height: 1.7; font-size: 0.92rem; }
+
+    .da-danger-btn { background: var(--color-primary); color: var(--color-primary-foreground); }
+    .da-danger-btn:hover:not(:disabled) { background: var(--color-primary-hover); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .da-actions { margin-top: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+    .da-alert { margin-top: var(--space-5); padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.9rem; line-height: 1.5; display: none; }
+    .da-alert.is-error { display: block; background: #fdecef; border: 1px solid #f3b8c3; color: var(--color-primary-hover); }
+    .da-alert.is-success { display: block; background: #e9f7ef; border: 1px solid #b6e3c9; color: var(--color-success); }
+    [data-theme="dark"] .da-alert.is-error { background: rgba(226,69,95,.15); }
+    [data-theme="dark"] .da-alert.is-success { background: rgba(47,158,111,.15); }
+
+    .da-hint { margin-top: var(--space-4); font-size: 0.85rem; color: var(--color-muted-foreground); line-height: 1.5; }
+    .da-hint a { color: var(--color-primary); font-weight: 600; }
+    .da-confirm-line { font-weight: 700; color: var(--color-foreground); }
+    .da-step[hidden] { display: none; }
+    .da-brand-top { display: flex; justify-content: center; margin-bottom: var(--space-8); }
+  </style>
+</head>
+<body>
+
+  <main class="da-main">
+    <div class="da-card">
+      <div class="da-brand-top">
+        <a class="brand" href="/" aria-label="FeedWink home">
+          <img class="brand__logo" src="/logo.jpeg" alt="" width="38" height="38" />
+          <span class="brand__name">FeedWink</span>
+        </a>
+      </div>
+
+      <!-- ================= Step 1: Sign in ================= -->
+      <section class="da-step" id="step-signin">
+        <span class="da-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Account deletion
+        </span>
+        <h1 class="da-title">Delete your account</h1>
+        <p class="da-lead">To permanently delete your FeedWink account, first confirm it's you by signing in below. This request must come from the account owner.</p>
+
+        <form id="signin-form" novalidate>
+          <div class="da-field">
+            <label class="da-label" for="email">Email address</label>
+            <input class="da-input" type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+          <div class="da-field">
+            <label class="da-label" for="password">Password</label>
+            <input class="da-input" type="password" id="password" name="password" autocomplete="current-password" placeholder="Your password" required />
+          </div>
+
+          <div class="da-alert" id="signin-alert" role="alert"></div>
+
+          <div class="da-actions">
+            <button class="btn da-danger-btn btn-lg" type="submit" id="signin-btn">Continue</button>
+            <a class="btn btn-secondary" href="/">Cancel</a>
+          </div>
+        </form>
+
+        <p class="da-hint">Signed up with Google or Apple? Please delete your account from inside the app (Profile → Delete account), as this page verifies email &amp; password sign-in.</p>
+      </section>
+
+      <!-- ================= Step 2: Confirm ================= -->
+      <section class="da-step" id="step-confirm" hidden>
+        <span class="da-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          This cannot be undone
+        </span>
+        <h1 class="da-title">Confirm permanent deletion</h1>
+        <p class="da-lead">You're signed in as <span class="da-confirm-line" id="confirm-email">your account</span>. Deleting your account will permanently and irreversibly remove:</p>
+
+        <div class="da-warn">
+          <h3>What gets deleted</h3>
+          <ul>
+            <li>Your profile and login credentials</li>
+            <li>All children you created and their full history</li>
+            <li>Feeding, sleep &amp; activity logs</li>
+            <li>Milestones, growth records and vaccines</li>
+            <li>Appointments, visit prep and AI health insights</li>
+            <li>Caregiver invites, family members and notifications</li>
+          </ul>
+        </div>
+
+        <form id="confirm-form" novalidate>
+          <div class="da-field">
+            <label class="da-label" for="confirm-text">Type <span class="da-confirm-line">DELETE</span> to confirm</label>
+            <input class="da-input" type="text" id="confirm-text" autocomplete="off" autocapitalize="characters" placeholder="DELETE" required />
+          </div>
+
+          <div class="da-alert" id="confirm-alert" role="alert"></div>
+
+          <div class="da-actions">
+            <button class="btn da-danger-btn btn-lg" type="submit" id="delete-btn" disabled>Permanently delete my account</button>
+            <a class="btn btn-secondary" href="/">Keep my account</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================= Step 3: Done ================= -->
+      <section class="da-step" id="step-done" hidden>
+        <span class="da-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Account deleted
+        </span>
+        <h1 class="da-title">Your account has been deleted</h1>
+        <p class="da-lead">Your FeedWink account and all associated data have been permanently removed. We're sorry to see you go, and you're always welcome back.</p>
+        <div class="da-actions">
+          <a class="btn da-danger-btn btn-lg" href="/">Return to homepage</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/delete-account.js"></script>
+</body>
+</html>

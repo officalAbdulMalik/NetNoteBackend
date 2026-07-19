@@ -13,6 +13,29 @@ const getVisitPrep = async (req, res, next) => {
     }
 };
 
+const getVisitPrepDetail = async (req, res, next) => {
+    try {
+        const { appointmentId } = req.params;
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 180);
+
+        const result = await visitPrepService.getVisitPrepDetail(appointmentId, {
+            days,
+            userId: req.user._id
+        });
+
+        if (result.notFound) {
+            return res.status(404).json({ success: false, error: 'Appointment not found', code: 'NOT_FOUND' });
+        }
+        if (result.forbidden) {
+            return res.status(403).json({ success: false, error: 'Access denied', code: 'FORBIDDEN' });
+        }
+
+        res.status(200).json({ success: true, data: result });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const updateVisitPrep = async (req, res, next) => {
     try {
         const { appointmentId } = req.params;
@@ -50,6 +73,7 @@ const toggleQuestion = async (req, res, next) => {
 
 module.exports = {
     getVisitPrep,
+    getVisitPrepDetail,
     updateVisitPrep,
     addQuestion,
     toggleQuestion

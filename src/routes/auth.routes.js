@@ -69,7 +69,14 @@ router.patch('/me/password', protect, [
 
 // Data export & account deletion
 router.get('/me/export', protect, authController.exportData);
-router.delete('/me', protect, authController.deleteAccount);
+router.delete('/me', protect, [
+    body('reason').optional().isIn([
+        'not_useful', 'too_complicated', 'missing_features',
+        'privacy_concerns', 'switched_app', 'no_longer_needed', 'other'
+    ]).withMessage('Invalid deletion reason'),
+    body('details').optional().isString().isLength({ max: 1000 })
+        .withMessage('Details must be 1000 characters or fewer')
+], validate, authController.deleteAccount);
 
 // Password reset
 router.post('/forgot-password', authLimiter, [

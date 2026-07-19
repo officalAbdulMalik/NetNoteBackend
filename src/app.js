@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -29,6 +30,11 @@ app.set('trust proxy', 1);
 
 // Security Headers
 app.use(helmet());
+
+// Static landing page (mounted before rate limiting so page assets don't
+// consume the API request budget). On Vercel these files are also served
+// directly from /public by the platform.
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // CORS Configuration
 app.use(cors({

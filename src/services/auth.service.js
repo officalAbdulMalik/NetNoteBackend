@@ -224,7 +224,7 @@ const exportData = async (userId) => {
     };
 };
 
-const deleteAccount = async (userId) => {
+const deleteAccount = async (userId, feedback) => {
     const Child = require('../models/Child');
     const FamilyMember = require('../models/FamilyMember');
     const Log = require('../models/Log');
@@ -240,6 +240,21 @@ const deleteAccount = async (userId) => {
 
     const user = await User.findById(userId);
     if (!user) throw httpError('User not found', 404, 'USER_NOT_FOUND');
+
+    // Record why the user is leaving before we remove their data. Best-effort:
+    // a feedback write must never block the actual deletion.
+    if (feedback && (feedback.reason || feedback.details)) {
+        try {
+            const AccountDeletionFeedback = require('../models/AccountDeletionFeedback');
+            await AccountDeletionFeedback.create({
+                userId,
+                reason: feedback.reason,
+                details: feedback.details
+            });
+        } catch (err) {
+            console.error(`Failed to record deletion feedback: ${err.message}`);
+        }
+    }
 
     // Children solely owned by this user are fully removed along with their data.
     const ownedChildren = await Child.find({ createdBy: userId }).select('_id');
